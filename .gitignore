@@ -1,0 +1,18 @@
+# Binaries
+/bin/
+*.exe
+
+# Env and local data
+.env
+/data/
+*.db
+
+# Terraform (for later weeks)
+*.tfstate
+*.tfstate.*
+.terraform/
+terraform.tfvars
+
+# OS / editor
+.DS_Store
+.vscode/
