@@ -1,15 +1,20 @@
 package api
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/dxhxm/rafter/internal/release"
+)
 
 // NewRouter wires routes and middleware together.
-func NewRouter(version string) http.Handler {
-	h := NewHandler(version)
+func NewRouter(version string, releases *release.Service) http.Handler {
+	h := NewHandler(version, releases)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", h.Health)
+	mux.HandleFunc("POST /api/v1/releases", h.CreateRelease)
 
-	// Later days: POST /api/v1/releases, GET /api/v1/releases/{id}, etc.
+	// Day 03: GET /api/v1/releases/{id}, GET /api/v1/releases, GET /api/v1/policies
 
 	return recoverPanic(logging(mux))
 }
