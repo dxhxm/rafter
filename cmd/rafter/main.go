@@ -13,6 +13,8 @@ import (
 
 	"github.com/dxhxm/rafter/internal/api"
 	"github.com/dxhxm/rafter/internal/config"
+	"github.com/dxhxm/rafter/internal/policy"
+	"github.com/dxhxm/rafter/internal/release"
 )
 
 // version is overridden at build time: -ldflags "-X main.version=1.2.3"
@@ -31,9 +33,13 @@ func run() error {
 		return fmt.Errorf("load config: %w", err)
 	}
 
+	// Wire dependencies: policy engine -> release service -> HTTP router.
+	engine := policy.NewEngine(policy.Default())
+	releases := release.NewService(engine)
+
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           api.NewRouter(version),
+		Handler:           api.NewRouter(version, releases),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
