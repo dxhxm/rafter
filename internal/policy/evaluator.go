@@ -9,8 +9,8 @@ import (
 
 // Policy is the set of rules used to evaluate a release.
 type Policy struct {
-	Version        string
-	RequiredChecks []string
+	Version        string   `yaml:"version" json:"version"`
+	RequiredChecks []string `yaml:"required_checks" json:"required_checks"`
 }
 
 // Default returns the built-in policy. Day 03 loads this from policies/default.yaml.
