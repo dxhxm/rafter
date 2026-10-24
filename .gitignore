@@ -6,6 +6,9 @@
 .env
 /data/
 *.db
+*.db-wal
+*.db-shm
+*.db-journal
 
 # Terraform (for later weeks)
 *.tfstate
