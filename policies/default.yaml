@@ -1,0 +1,6 @@
+# Default release policy.
+# A check listed here is REQUIRED for every release, whatever the request says.
+version: default-v1
+required_checks:
+  - unit-tests
+  - terraform-validation
