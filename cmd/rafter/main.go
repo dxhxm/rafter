@@ -15,6 +15,7 @@ import (
 	"github.com/dxhxm/rafter/internal/config"
 	"github.com/dxhxm/rafter/internal/policy"
 	"github.com/dxhxm/rafter/internal/release"
+	"github.com/dxhxm/rafter/internal/storage"
 )
 
 // version is overridden at build time: -ldflags "-X main.version=1.2.3"
@@ -33,13 +34,25 @@ func run() error {
 		return fmt.Errorf("load config: %w", err)
 	}
 
-	// Wire dependencies: policy engine -> release service -> HTTP router.
-	engine := policy.NewEngine(policy.Default())
-	releases := release.NewService(engine)
+	pol, err := policy.Load(cfg.PolicyFile)
+	if err != nil {
+		return fmt.Errorf("load policy: %w", err)
+	}
+	slog.Info("policy loaded", "version", pol.Version, "required_checks", pol.RequiredChecks)
+
+	store, err := storage.Open(cfg.DatabasePath)
+	if err != nil {
+		return fmt.Errorf("open database: %w", err)
+	}
+	defer store.Close()
+	slog.Info("database ready", "path", cfg.DatabasePath)
+
+	// Wire dependencies: policy engine + store -> release service -> router.
+	releases := release.NewService(policy.NewEngine(pol), store)
 
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           api.NewRouter(version, releases),
+		Handler:           api.NewRouter(version, releases, pol),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -71,5 +84,5 @@ func run() error {
 		return fmt.Errorf("graceful shutdown: %w", err)
 	}
 	slog.Info("rafter stopped cleanly")
-	return nil
+	return nil // deferred store.Close() runs after in-flight requests have finished
 }
