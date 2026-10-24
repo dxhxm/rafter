@@ -7,20 +7,21 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/dxhxm/rafter/internal/policy"
 	"github.com/dxhxm/rafter/internal/release"
 )
 
 // maxBodyBytes limits request size so a client cannot send huge payloads.
 const maxBodyBytes = 1 << 20 // 1 MiB
 
-// Handler groups HTTP handlers and their shared dependencies.
 type Handler struct {
 	version  string
 	releases *release.Service
+	pol      policy.Policy
 }
 
-func NewHandler(version string, releases *release.Service) *Handler {
-	return &Handler{version: version, releases: releases}
+func NewHandler(version string, releases *release.Service, pol policy.Policy) *Handler {
+	return &Handler{version: version, releases: releases, pol: pol}
 }
 
 type healthResponse struct {
@@ -63,7 +64,7 @@ func (h *Handler) CreateRelease(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rec, err := h.releases.Submit(req)
+	rec, err := h.releases.Submit(r.Context(), req)
 	if err != nil {
 		var ve *release.ValidationError
 		if errors.As(err, &ve) {
