@@ -1,4 +1,4 @@
-.PHONY: run build test test-race fmt vet tidy
+.PHONY: run build test test-race fmt vet tidy smoke
 
 run:
 	go run ./cmd/rafter
@@ -20,3 +20,6 @@ vet:
 
 tidy:
 	go mod tidy
+
+smoke:
+	./scripts/smoke-test.sh
