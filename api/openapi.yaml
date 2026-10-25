@@ -1,0 +1,373 @@
+openapi: 3.0.3
+info:
+  title: Rafter API
+  version: 0.1.0
+  description: |
+    Rafter evaluates release readiness. CI pipelines submit check results and
+    receive a PASS, WARN or FAIL decision, which is stored for audit.
+
+    A FAIL decision is still a successful API call and returns HTTP 201.
+    The HTTP status describes the request; the `decision` field describes
+    the release. Pipelines must read `decision`, not just the status code.
+
+    The backend has no authentication yet. It is added at the WSO2 API Manager
+    gateway in Week 4, so do not expose Rafter beyond a trusted network before then.
+servers:
+  - url: http://localhost:8080
+    description: Local development
+tags:
+  - name: Health
+  - name: Releases
+  - name: Policies
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Liveness check
+      responses:
+        "200":
+          description: Rafter is running.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+
+  /api/v1/releases:
+    post:
+      tags: [Releases]
+      operationId: createRelease
+      summary: Submit and evaluate a release
+      description: |
+        Validates the request, evaluates it against the active policy, stores the
+        result and returns it. A required check that is missing, failed or skipped
+        produces FAIL (fail closed). A check named in the policy is required even
+        if the request marks it `required: false`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReleaseRequest"
+            examples:
+              allPassed:
+                summary: All required checks passed
+                value:
+                  repository: example/my-app
+                  commit_sha: "0123456789abcdef0123456789abcdef01234567"
+                  checks:
+                    - name: unit-tests
+                      status: passed
+                      required: true
+                    - name: terraform-validation
+                      status: passed
+                      required: true
+              requiredCheckFailed:
+                summary: A required check failed
+                value:
+                  repository: example/my-app
+                  commit_sha: "0123456789abcdef0123456789abcdef01234567"
+                  checks:
+                    - name: unit-tests
+                      status: failed
+                      required: true
+                    - name: terraform-validation
+                      status: passed
+                      required: true
+      responses:
+        "201":
+          description: The release was evaluated and stored. Read `decision` for the outcome.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Release"
+              examples:
+                passed:
+                  summary: PASS
+                  value:
+                    release_id: rel-3f9a1c2b7d4e
+                    repository: example/my-app
+                    commit_sha: "0123456789abcdef0123456789abcdef01234567"
+                    policy_version: default-v1
+                    checks:
+                      - name: unit-tests
+                        status: passed
+                        required: true
+                      - name: terraform-validation
+                        status: passed
+                        required: true
+                    decision: PASS
+                    findings: []
+                    message: All required checks passed.
+                    created_at: "2026-10-25T10:15:00Z"
+                failed:
+                  summary: FAIL
+                  value:
+                    release_id: rel-8a1b2c3d4e5f
+                    repository: example/my-app
+                    commit_sha: "0123456789abcdef0123456789abcdef01234567"
+                    policy_version: default-v1
+                    checks:
+                      - name: unit-tests
+                        status: failed
+                        required: true
+                      - name: terraform-validation
+                        status: passed
+                        required: true
+                    decision: FAIL
+                    findings:
+                      - check: unit-tests
+                        severity: blocking
+                        message: required check "unit-tests" failed
+                    message: One or more required checks did not pass.
+                    created_at: "2026-10-25T10:16:00Z"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "413":
+          description: The request body is larger than 1 MiB.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    get:
+      tags: [Releases]
+      operationId: listReleases
+      summary: List recent releases, newest first
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of releases to return.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Recent releases. The list is empty (`[]`) when there is no history.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/releases/{id}:
+    get:
+      tags: [Releases]
+      operationId: getRelease
+      summary: Retrieve one release decision
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The `release_id` returned when the release was submitted.
+          schema:
+            type: string
+          example: rel-3f9a1c2b7d4e
+      responses:
+        "200":
+          description: The stored release.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Release"
+        "404":
+          description: No release exists with this ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: release not found
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/policies:
+    get:
+      tags: [Policies]
+      operationId: getPolicy
+      summary: Retrieve the policy Rafter is enforcing
+      responses:
+        "200":
+          description: The active policy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Policy"
+
+components:
+  responses:
+    BadRequest:
+      description: The request is invalid. `details` lists every problem found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: invalid request
+            details:
+              - 'repository must look like "owner/name"'
+              - commit_sha must be a 40-character hex string
+    InternalError:
+      description: Unexpected server error. No internal details are returned.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: internal server error
+
+  schemas:
+    Health:
+      type: object
+      required: [status, service, version]
+      properties:
+        status:
+          type: string
+          example: ok
+        service:
+          type: string
+          example: rafter
+        version:
+          type: string
+          example: dev
+
+    Check:
+      type: object
+      required: [name, status]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          example: unit-tests
+        status:
+          type: string
+          enum: [passed, failed, skipped]
+        required:
+          type: boolean
+          default: false
+          description: >
+            Marks the check as required for this release. Checks named in the
+            policy are required regardless of this value.
+
+    ReleaseRequest:
+      type: object
+      required: [repository, commit_sha, checks]
+      additionalProperties: false
+      properties:
+        repository:
+          type: string
+          pattern: '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'
+          example: example/my-app
+        commit_sha:
+          type: string
+          pattern: '^[0-9a-fA-F]{40}$'
+          example: "0123456789abcdef0123456789abcdef01234567"
+        image_digest:
+          type: string
+          description: Container image digest, when available.
+          example: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+        checks:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: Check names must be unique within a request.
+          items:
+            $ref: "#/components/schemas/Check"
+
+    Finding:
+      type: object
+      required: [check, severity, message]
+      properties:
+        check:
+          type: string
+        severity:
+          type: string
+          enum: [blocking, warning]
+        message:
+          type: string
+
+    Release:
+      type: object
+      required:
+        - release_id
+        - repository
+        - commit_sha
+        - policy_version
+        - checks
+        - decision
+        - findings
+        - message
+        - created_at
+      properties:
+        release_id:
+          type: string
+          example: rel-3f9a1c2b7d4e
+        repository:
+          type: string
+        commit_sha:
+          type: string
+        image_digest:
+          type: string
+        policy_version:
+          type: string
+          description: Version of the policy that produced this decision.
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Check"
+        decision:
+          type: string
+          enum: [PASS, WARN, FAIL]
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Finding"
+        message:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    ReleaseList:
+      type: object
+      required: [count, releases]
+      properties:
+        count:
+          type: integer
+        releases:
+          type: array
+          items:
+            $ref: "#/components/schemas/Release"
+
+    Policy:
+      type: object
+      required: [version, required_checks]
+      properties:
+        version:
+          type: string
+          example: default-v1
+        required_checks:
+          type: array
+          items:
+            type: string
+          example: [unit-tests, terraform-validation]
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        details:
+          type: array
+          items:
+            type: string
