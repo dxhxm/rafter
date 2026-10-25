@@ -1,5 +1,7 @@
 # Rafter
 
+![CI](https://github.com/dxhxm/rafter/actions/workflows/ci.yaml/badge.svg)
+
 API-first release readiness and deployment validation tool.
 
 ## Run locally
@@ -23,3 +25,20 @@ Policy lives in `policies/default.yaml`. Data is stored in SQLite at `DATABASE_P
 
 ## Smoke test
 Start the server with `make run`, then in another terminal run `make smoke`.
+
+## API contract
+The OpenAPI 3.0 definition is in [`api/openapi.yaml`](api/openapi.yaml).
+A test (`internal/api/openapi_test.go`) checks that the documented operations
+are served and the enums match the code.
+
+## Docker
+    make docker-build
+    make docker-run          # data persists in the "rafter-data" volume
+    make smoke               # in another terminal
+
+The image is a static Go binary on distroless, running as a non-root user (UID 65532).
+SQLite data is stored in `/data`; mount a volume there or history is lost when the container is removed.
+
+## CI
+`.github/workflows/ci.yaml` runs on every push to `main` and every pull request:
+gofmt, `go mod tidy`, `go vet`, tests with the race detector, then a Docker build and smoke test.
