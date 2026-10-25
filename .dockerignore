@@ -1,0 +1,21 @@
+.git
+.github
+.vscode
+.DS_Store
+
+# Build output and local data
+bin/
+data/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Secrets and infrastructure state
+.env
+terraform/
+*.tfstate
+*.tfstate.*
+.terraform/
+
+README.md
