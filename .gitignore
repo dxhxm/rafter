@@ -10,11 +10,18 @@
 *.db-shm
 *.db-journal
 
-# Terraform (for later weeks)
+# Terraform
 *.tfstate
 *.tfstate.*
 .terraform/
 terraform.tfvars
+
+# Terraform plan files and extra variable files (commit .terraform.lock.hcl, never these)
+*.tfplan
+tfplan
+*.auto.tfvars
+*.tfvars.json
+crash.log
 
 # OS / editor
 .DS_Store
