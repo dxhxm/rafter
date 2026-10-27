@@ -42,3 +42,20 @@ SQLite data is stored in `/data`; mount a volume there or history is lost when t
 ## CI
 `.github/workflows/ci.yaml` runs on every push to `main` and every pull request:
 gofmt, `go mod tidy`, `go vet`, tests with the race detector, then a Docker build and smoke test.
+
+## Infrastructure (Terraform)
+The ECR repository is managed with Terraform in `terraform/environments/dev`,
+using the reusable module in `terraform/modules/ecr`.
+
+    cp terraform/environments/dev/terraform.tfvars.example terraform/environments/dev/terraform.tfvars
+    export AWS_ACCESS_KEY_ID="..."
+    export AWS_SECRET_ACCESS_KEY="..."
+    make tf-init
+    make tf-validate
+    make tf-plan
+    make tf-apply
+    make tf-destroy        # remove everything this configuration created
+
+Credentials come from an IAM user's access key, set as environment variables.
+State files, plan files and `terraform.tfvars` are gitignored: they can contain
+sensitive values and must never be committed. Commit `.terraform.lock.hcl`.
