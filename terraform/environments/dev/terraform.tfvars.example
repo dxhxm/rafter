@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars (which is gitignored) and edit.
+aws_region      = "us-east-1" # choose the region nearest to you
+environment     = "dev"
+repository_name = "rafter"
