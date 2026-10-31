@@ -17,3 +17,4 @@ output "aws_region" {
   description = "The region resources were created in."
   value       = var.aws_region
 }
+
