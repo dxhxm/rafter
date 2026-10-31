@@ -59,3 +59,15 @@ using the reusable module in `terraform/modules/ecr`.
 Credentials come from an IAM user's access key, set as environment variables.
 State files, plan files and `terraform.tfvars` are gitignored: they can contain
 sensitive values and must never be committed. Commit `.terraform.lock.hcl`.
+
+## A note on CI authentication
+GitHub Actions authenticates to AWS with a scoped IAM user access key
+(`rafter-ci`, limited to push/pull on the `rafter` ECR repository), stored
+as encrypted GitHub secrets. The project also includes a complete, working
+Terraform module for GitHub OIDC federation (`terraform/modules/github-oidc`),
+which is the preferred approach and avoids long-lived keys entirely — it is
+not deployed here because this AWS account is a member account inside an
+organization whose Service Control Policy explicitly denies
+`iam:CreateOpenIDConnectProvider`. On an unrestricted AWS account, swap the
+access-key step in `ci.yaml` for the OIDC `role-to-assume` step and apply
+that module instead.
