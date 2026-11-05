@@ -65,6 +65,8 @@ jobs:
           docker build \
             --build-arg GO_VERSION="$GO_VERSION" \
             --build-arg VERSION="${GITHUB_SHA}" \
+            --provenance=false \
+            --sbom=false \
             -t rafter:ci .
 
       - name: Start container

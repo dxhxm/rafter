@@ -71,3 +71,10 @@ organization whose Service Control Policy explicitly denies
 `iam:CreateOpenIDConnectProvider`. On an unrestricted AWS account, swap the
 access-key step in `ci.yaml` for the OIDC `role-to-assume` step and apply
 that module instead.
+
+## Image publishing
+On every push to `main`, CI builds the image, smoke-tests it, then pushes it
+to ECR tagged with the commit SHA (e.g. `rafter:abc1234...`). Because the
+repository uses immutable tags, re-running a workflow for an already-pushed
+commit is detected and the push step is skipped rather than failing.
+Pull requests never authenticate to AWS at all.
