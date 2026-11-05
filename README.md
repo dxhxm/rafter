@@ -78,3 +78,14 @@ to ECR tagged with the commit SHA (e.g. `rafter:abc1234...`). Because the
 repository uses immutable tags, re-running a workflow for an already-pushed
 commit is detected and the push step is skipped rather than failing.
 Pull requests never authenticate to AWS at all.
+
+## Local Kubernetes
+    kind create cluster --name rafter
+    make docker-build
+    kind load docker-image rafter:local --name rafter
+    kubectl apply -k deployments/kubernetes
+    kubectl get pods -n rafter
+    kubectl port-forward -n rafter service/rafter 8080:8080
+
+No registry is needed: `kind load docker-image` loads the image directly
+into the local cluster's container runtime.
