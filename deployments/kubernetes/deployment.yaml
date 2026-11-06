@@ -22,12 +22,22 @@ spec:
           ports:
             - name: http
               containerPort: 8080
-          env:
-            - name: APP_ENV
-              value: "production"
-            - name: APP_PORT
-              value: "8080"
-            - name: DATABASE_PATH
-              value: "/data/rafter.db"
-            - name: POLICY_FILE
-              value: "/app/policies/default.yaml"
+          envFrom:
+            - configMapRef:
+                name: rafter-config
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: policy
+              mountPath: /etc/rafter/policy
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: rafter-data
+        - name: policy
+          configMap:
+            name: rafter-config
+            items:
+              - key: default.yaml
+                path: default.yaml
