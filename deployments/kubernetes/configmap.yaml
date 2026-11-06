@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rafter-config
+  namespace: rafter
+  labels:
+    app.kubernetes.io/name: rafter
+data:
+  APP_ENV: "production"
+  APP_PORT: "8080"
+  DATABASE_PATH: "/data/rafter.db"
+  POLICY_FILE: "/etc/rafter/policy/default.yaml"
+  default.yaml: |
+    version: default-v1
+    required_checks:
+      - unit-tests
+      - terraform-validation
