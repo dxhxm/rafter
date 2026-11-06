@@ -89,3 +89,11 @@ Pull requests never authenticate to AWS at all.
 
 No registry is needed: `kind load docker-image` loads the image directly
 into the local cluster's container runtime.
+
+## Configuration and persistence
+Rafter's environment variables and policy file come from a ConfigMap
+(`deployments/kubernetes/configmap.yaml`), and the SQLite database lives on
+a PersistentVolumeClaim (`deployments/kubernetes/pvc.yaml`), so release
+history survives a pod restart. Editing the ConfigMap requires
+`kubectl rollout restart deployment/rafter -n rafter` to take effect —
+existing pods don't pick up ConfigMap changes automatically.
