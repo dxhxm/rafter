@@ -1,5 +1,6 @@
 .PHONY: run build test test-race fmt vet tidy smoke docker-build docker-run \
-        tf-init tf-fmt tf-validate tf-plan tf-apply tf-destroy
+        tf-init tf-fmt tf-validate tf-plan tf-apply tf-destroy \
+        k8s-apply k8s-status k8s-port-forward k8s-clean clean
 
 GO_VERSION := $(shell awk '/^go /{print $$2}' go.mod)
 IMAGE ?= rafter:local
@@ -53,3 +54,19 @@ tf-apply:
 
 tf-destroy:
 	terraform -chdir=$(TF_DIR) destroy
+
+k8s-apply:
+	kubectl apply -k deployments/kubernetes
+	kubectl rollout status deployment/rafter -n rafter
+
+k8s-status:
+	kubectl get all,pvc,configmap -n rafter
+
+k8s-port-forward:
+	kubectl port-forward -n rafter service/rafter 8081:8080
+
+k8s-clean:
+	kubectl delete -k deployments/kubernetes --ignore-not-found
+
+clean:
+	rm -rf bin/
