@@ -32,15 +32,7 @@ Modern CI/CD pipelines run dozens of checks — unit tests, Terraform validation
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    DEV[Developer Push / PR] --> CI[GitHub Actions<br/>ci.yaml & release-check.yaml]
-    CI -->|Check results JSON| GW[WSO2 API Platform<br/>API Gateway]
-    GW -->|API-Key + Rate Limit| API[Rafter REST API<br/>Go + Distroless]
-    API --> POLICY[Policy Engine<br/>policies/default.yaml]
-    POLICY --> DB[(SQLite<br/>PVC / Local Volume)]
-    CI -->|Immutable SHA Image| ECR[(AWS ECR<br/>Managed by Terraform)]
-```
+![Rafter Architecture](docs/architecture.png)
 
 ### Tech Stack
 
