@@ -32,7 +32,7 @@ Modern CI/CD pipelines run dozens of checks — unit tests, Terraform validation
 
 ## Architecture
 
-![Rafter Architecture](docs/architecture.png)
+![Rafter Architecture](docs/rafter-architecture.png)
 
 ### Tech Stack
 
